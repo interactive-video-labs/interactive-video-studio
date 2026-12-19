@@ -384,6 +384,12 @@ export function App() {
       {/* Top Toolbar */}
       <header className="border-b border-slate-800 bg-slate-900 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
+          <img
+            src="/logo.svg"
+            alt=""
+            aria-hidden="true"
+            className="h-9 w-auto"
+          />
           <span className="font-semibold tracking-tight text-sm sm:text-base">
             Interactive Video Studio
           </span>
@@ -620,7 +626,6 @@ export function App() {
             key={`${activeSegment?.id ?? ''}:${activeSegment?.videoUrl ?? ''}`}
             segment={activeSegment}
             playheadTime={state.playheadTime}
-            sampleVideos={SAMPLE_VIDEOS}
             onSeek={seekTo}
             onPlayheadChange={seekTo}
             onAddCueAtPlayhead={() => addCueAtTime(state.playheadTime)}

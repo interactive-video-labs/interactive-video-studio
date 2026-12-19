@@ -6,7 +6,7 @@ Interactive Video Studio is a browser-based editor for creating branching video 
 
 - Create and edit video segments, choose an entry segment, and connect segments with branching choices.
 - Add timed cues for text input, choices, or segment-changing choices.
-- Scrub and preview video, adjust playback speed, and load WebVTT subtitles to help place subtitle-based cues.
+- Scrub and preview video and adjust playback speed.
 - Inspect and arrange the project as a branch graph, with validation warnings and errors for issues such as missing targets and unreachable segments.
 - Run a live player preview and inspect its state and interaction event log.
 - Import, edit, copy, and export project bundle JSON.
