@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-accent: var(--color-cyan-500);
+  --color-accent-hover: var(--color-cyan-400);
+  --color-accent-muted: var(--color-cyan-950);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: #020617;
+    color: #f1f5f9;
+  }
+}
