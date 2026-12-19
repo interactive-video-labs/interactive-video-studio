@@ -1,10 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { IVLabsSegment } from '../schema/ivlabsSchema';
-
-export interface SampleVideoPreset {
-    label: string;
-    url: string;
-}
+import type { SampleVideoPreset } from '../types/appTypes';
 
 export interface SubtitleEntry {
     id: string;
