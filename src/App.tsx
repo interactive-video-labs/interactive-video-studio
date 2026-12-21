@@ -1,13 +1,19 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   createEditorStateFromBundle,
   extractBundle,
   type EditorProjectState,
-  type GraphNodePosition,
   type IVLabsCuePoint,
-  type IVLabsProjectBundle,
   type IVLabsSegment,
 } from './schema/ivlabsSchema';
+import {
+  DEFAULT_BACKEND_CONFIG,
+  INITIAL_BUNDLE,
+  INITIAL_POSITIONS,
+  SAMPLE_VIDEOS,
+  STORAGE_KEY_BACKEND,
+} from './constants/appConstants';
+import type { SavedBackendConfig } from './types/appTypes';
 import { validateProject, type ValidationIssue } from './schema/validators';
 import {
   DEFAULT_REMOTE_CONFIG_URL,
@@ -21,7 +27,7 @@ import {
   createBackendClient,
   type IVLabsBackendClient,
 } from './io/backendClient';
-import { VideoScrubber, type SampleVideoPreset } from './components/VideoScrubber';
+import { VideoScrubber } from './components/VideoScrubber';
 import { TimelineTrack } from './components/TimelineTrack';
 import { BranchGraph } from './components/BranchGraph';
 import { CueInspector } from './components/CueInspector';
@@ -29,90 +35,6 @@ import {
   LivePreviewModal,
   type PreviewDecisionRecord,
 } from './components/LivePreviewModal';
-
-
-
-const SAMPLE_VIDEOS: SampleVideoPreset[] = [
-  {
-    label: 'Sample 1 (Flower)',
-    url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
-  },
-  {
-    label: 'Sample 2 (Big Buck Bunny)',
-    url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-  },
-];
-
-const INITIAL_BUNDLE: IVLabsProjectBundle = {
-  version: '0.1.0',
-  entrySegmentId: 'seg-intro',
-  segments: [
-    {
-      id: 'seg-intro',
-      title: 'Intro Briefing',
-      videoUrl: SAMPLE_VIDEOS[0].url,
-      duration: 15,
-      isEntry: true,
-    },
-    {
-      id: 'seg-path-a',
-      title: 'Guided Walkthrough',
-      videoUrl: SAMPLE_VIDEOS[1].url,
-      duration: 20,
-    },
-    {
-      id: 'seg-path-b',
-      title: 'Deep Dive Lab',
-      videoUrl: SAMPLE_VIDEOS[0].url,
-      duration: 15,
-    },
-  ],
-  cues: [
-    {
-      id: 'cue-1',
-      time: 4,
-      subtitleMatch: 'choose your track',
-      segmentId: 'seg-intro',
-      interactionType: 'choice-video-segment-change',
-      prompt: 'Which path would you like to take?',
-      options: [
-        { id: 'opt-a', label: 'Guided Walkthrough', targetSegmentId: 'seg-path-a' },
-        { id: 'opt-b', label: 'Deep Dive Lab', targetSegmentId: 'seg-path-b' },
-      ],
-    },
-    {
-      id: 'cue-2',
-      time: 6,
-      segmentId: 'seg-path-a',
-      interactionType: 'text',
-      prompt: 'Summarize one takeaway from this segment:',
-      placeholder: 'Type your note...',
-    },
-  ],
-};
-
-const INITIAL_POSITIONS: Record<string, GraphNodePosition> = {
-  'seg-intro': { x: 48, y: 112 },
-  'seg-path-a': { x: 280, y: 44 },
-  'seg-path-b': { x: 280, y: 184 },
-};
-
-const STORAGE_KEY_BACKEND = 'ivlabs-studio.backend-config';
-
-interface SavedBackendConfig {
-  baseUrl: string;
-  authToken: string;
-  projectId: string;
-  sessionId: string;
-}
-
-const DEFAULT_BACKEND_CONFIG: SavedBackendConfig = {
-  baseUrl: 'http://localhost:8000',
-  authToken: '',
-  projectId: 'demo-project',
-  sessionId: 'preview-session',
-};
-
 function loadSavedBackendConfig(): SavedBackendConfig {
   try {
     const saved = localStorage.getItem(STORAGE_KEY_BACKEND);
@@ -133,6 +55,11 @@ export function App() {
   const [state, setState] = useState<EditorProjectState>(() =>
     createEditorStateFromBundle(INITIAL_BUNDLE, INITIAL_POSITIONS)
   );
+  const initialStateRef = useRef(state);
+  const currentStateRef = useRef(state);
+  useEffect(() => {
+    currentStateRef.current = state;
+  }, [state]);
 
   // JSON modal state
   const [jsonModalOpen, setJsonModalOpen] = useState(false);
@@ -161,6 +88,34 @@ export function App() {
   const [backendProjectId, setBackendProjectId] = useState(initialBackendConfig.projectId);
   const [backendSessionId, setBackendSessionId] = useState(initialBackendConfig.sessionId);
   const [backendAuthToken, setBackendAuthToken] = useState(initialBackendConfig.authToken);
+
+  useEffect(() => {
+    let active = true;
+
+    void fetchRemoteBundle()
+      .then((remote) => {
+        if (!active) return;
+        if (currentStateRef.current !== initialStateRef.current) {
+          setStatusMessage('Remote config loaded, but local edits were kept. Use Load Remote Config to apply it.');
+          return;
+        }
+
+        setState((prev) => createEditorStateFromBundle(remote, prev.nodePositions));
+        setPreviewStartSegmentId(remote.entrySegmentId);
+        setStatusMessage(`Loaded remote config from ${DEFAULT_REMOTE_CONFIG_URL}.`);
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setStatusMessage(err instanceof Error
+            ? `Remote config load failed; using sample project. ${err.message}`
+            : 'Remote config load failed; using sample project.');
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const backendClient: IVLabsBackendClient | null = useMemo(() => {
     const trimmed = backendBaseUrl.trim();
