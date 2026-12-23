@@ -72,7 +72,7 @@ export const INITIAL_POSITIONS: Record<string, GraphNodePosition> = {
 export const STORAGE_KEY_BACKEND = 'ivlabs-studio.backend-config';
 
 export const DEFAULT_BACKEND_CONFIG: SavedBackendConfig = {
-  baseUrl: 'http://localhost:8000',
+  baseUrl: '',
   authToken: '',
   projectId: 'demo-project',
   sessionId: 'preview-session',

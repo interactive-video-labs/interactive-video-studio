@@ -35,13 +35,21 @@ import {
   LivePreviewModal,
   type PreviewDecisionRecord,
 } from './components/LivePreviewModal';
+
+function normalizeBackendBaseUrl(baseUrl: string): string {
+  const trimmed = baseUrl.trim();
+  return trimmed.replace(/\/+$/, '') === 'http://localhost:8000' ? '' : trimmed;
+}
+
 function loadSavedBackendConfig(): SavedBackendConfig {
   try {
     const saved = localStorage.getItem(STORAGE_KEY_BACKEND);
     if (!saved) return DEFAULT_BACKEND_CONFIG;
     const parsed = JSON.parse(saved) as Partial<SavedBackendConfig>;
     return {
-      baseUrl: parsed.baseUrl || DEFAULT_BACKEND_CONFIG.baseUrl,
+      baseUrl: typeof parsed.baseUrl === 'string'
+        ? normalizeBackendBaseUrl(parsed.baseUrl)
+        : DEFAULT_BACKEND_CONFIG.baseUrl,
       authToken: parsed.authToken ?? DEFAULT_BACKEND_CONFIG.authToken,
       projectId: parsed.projectId || DEFAULT_BACKEND_CONFIG.projectId,
       sessionId: parsed.sessionId || DEFAULT_BACKEND_CONFIG.sessionId,
@@ -117,11 +125,9 @@ export function App() {
     };
   }, []);
 
-  const backendClient: IVLabsBackendClient | null = useMemo(() => {
-    const trimmed = backendBaseUrl.trim();
-    if (!trimmed) return null;
+  const backendClient: IVLabsBackendClient = useMemo(() => {
     return createBackendClient({
-      baseUrl: trimmed,
+      baseUrl: normalizeBackendBaseUrl(backendBaseUrl),
       authToken: backendAuthToken.trim() || undefined,
     });
   }, [backendBaseUrl, backendAuthToken]);
@@ -330,7 +336,7 @@ export function App() {
   };
 
   const handleBackendLoad = async () => {
-    if (!backendClient || !backendProjectId.trim()) return;
+    if (!backendProjectId.trim()) return;
     saveBackendConfigToStorage();
     setIsBusy(true);
     try {
@@ -346,7 +352,7 @@ export function App() {
   };
 
   const handleBackendSave = async () => {
-    if (!backendClient || !backendProjectId.trim()) return;
+    if (!backendProjectId.trim()) return;
     saveBackendConfigToStorage();
     setIsBusy(true);
     try {
@@ -361,7 +367,7 @@ export function App() {
   };
 
   const handleRecordPreviewDecision = async (record: PreviewDecisionRecord) => {
-    if (!backendClient || record.event !== 'INTERACTION_COMPLETED' || !record.cueId) {
+    if (record.event !== 'INTERACTION_COMPLETED' || !record.cueId) {
       return;
     }
     try {
@@ -764,7 +770,9 @@ export function App() {
                 className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5"
                 value={backendBaseUrl}
                 onChange={(e) => setBackendBaseUrl(e.target.value)}
+                placeholder="Leave blank to use the local Vite proxy"
               />
+              <span className="text-slate-500">Blank uses the development proxy to http://localhost:8000.</span>
             </label>
 
             <div className="grid grid-cols-2 gap-2">
@@ -802,7 +810,7 @@ export function App() {
             <div className="flex justify-end gap-2 pt-1">
               <button
                 type="button"
-                disabled={isBusy || !backendClient}
+                disabled={isBusy}
                 onClick={handleBackendLoad}
                 className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 disabled:opacity-50"
               >
@@ -810,7 +818,7 @@ export function App() {
               </button>
               <button
                 type="button"
-                disabled={isBusy || !backendClient}
+                disabled={isBusy}
                 onClick={handleBackendSave}
                 className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium disabled:opacity-50"
               >

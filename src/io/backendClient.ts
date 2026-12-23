@@ -67,6 +67,22 @@ export interface BackendBundlePayload extends IVLabsProjectBundle {
   cues: IVLabsCuePoint[];
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isBackendBundlePayload(value: unknown): value is BackendBundlePayload {
+  if (!isRecord(value) || !Array.isArray(value.segments) || !Array.isArray(value.cues)) {
+    return false;
+  }
+
+  return value.segments.every(
+    (segment) => isRecord(segment) && typeof segment.id === 'string'
+  ) && value.cues.every(
+    (cue) => isRecord(cue) && typeof cue.id === 'string'
+  );
+}
+
 export class BackendApiError extends Error {
   readonly status: number;
   readonly url: string;
@@ -158,9 +174,15 @@ export class IVLabsBackendClient {
 
   /** Fetch a project bundle (segments, cues, translations) from the backend */
   async fetchProjectBundle(projectId: string): Promise<BackendBundlePayload> {
-    return this.request<BackendBundlePayload>(this.routes.getProject(projectId), {
+    const payload = await this.request<unknown>(this.routes.getProject(projectId), {
       method: 'GET',
     });
+    if (!isBackendBundlePayload(payload)) {
+      throw new Error(
+        `Invalid backend response for project "${projectId}": expected a project object with "segments" and "cues" arrays whose items have string IDs.`
+      );
+    }
+    return payload;
   }
 
   /** Persist an authored bundle (stripped of editor-only canvas state) */
