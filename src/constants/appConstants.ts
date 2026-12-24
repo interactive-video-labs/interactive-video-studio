@@ -23,20 +23,20 @@ export const INITIAL_BUNDLE: IVLabsProjectBundle = {
       id: 'seg-intro',
       title: 'Intro Briefing',
       videoUrl: SAMPLE_VIDEOS[0].url,
-      duration: 15,
+      duration: 0,
       isEntry: true,
     },
     {
       id: 'seg-path-a',
       title: 'Guided Walkthrough',
       videoUrl: SAMPLE_VIDEOS[1].url,
-      duration: 20,
+      duration: 0,
     },
     {
       id: 'seg-path-b',
       title: 'Deep Dive Lab',
       videoUrl: SAMPLE_VIDEOS[0].url,
-      duration: 15,
+      duration: 0,
     },
   ],
   cues: [
@@ -72,7 +72,7 @@ export const INITIAL_POSITIONS: Record<string, GraphNodePosition> = {
 export const STORAGE_KEY_BACKEND = 'ivlabs-studio.backend-config';
 
 export const DEFAULT_BACKEND_CONFIG: SavedBackendConfig = {
-  baseUrl: 'http://localhost:8000',
+  baseUrl: '',
   authToken: '',
   projectId: 'demo-project',
   sessionId: 'preview-session',

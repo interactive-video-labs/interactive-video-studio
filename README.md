@@ -6,7 +6,7 @@ Interactive Video Studio is a browser-based editor for creating branching video 
 
 - Create and edit video segments, choose an entry segment, and connect segments with branching choices.
 - Add timed cues for text input, choices, or segment-changing choices.
-- Scrub and preview video, adjust playback speed, and load WebVTT subtitles to help place subtitle-based cues.
+- Scrub and preview video and adjust playback speed.
 - Inspect and arrange the project as a branch graph, with validation warnings and errors for issues such as missing targets and unreachable segments.
 - Run a live player preview and inspect its state and interaction event log.
 - Import, edit, copy, and export project bundle JSON.
@@ -60,7 +60,7 @@ Editor-only state, such as graph node positions, selection, and playhead time, i
 
 ## Backend synchronization
 
-The **Backend Sync** panel connects to an existing FastAPI- or Flask-style service. By default, the client uses `http://localhost:8000` and these routes:
+The **Backend Sync** panel connects to an existing FastAPI- or Flask-style service. In development, leave **Base URL** blank to use Vite's proxy to `http://localhost:8000`; or enter a full base URL to connect directly. The proxy avoids browser CORS restrictions during local development. These routes are used:
 
 | Operation | Method and path |
 | --- | --- |
@@ -71,6 +71,8 @@ The **Backend Sync** panel connects to an existing FastAPI- or Flask-style servi
 | Fetch session state | `GET /api/v1/sessions/{sessionId}` |
 
 An optional bearer token can be configured in the panel. The backend service is not included in this repository. The client also supports route overrides for integrations with different API paths.
+
+The Vite proxy is development-only. For production, configure the backend to allow the deployed studio origin through CORS or provide an equivalent same-origin reverse proxy.
 
 ## Technology
 
