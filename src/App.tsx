@@ -1,19 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import  { useEffect, useMemo, useRef, useState } from 'react';
 import {
   createEditorStateFromBundle,
   extractBundle,
   type EditorProjectState,
   type IVLabsCuePoint,
+  type IVLabsProjectBundle,
   type IVLabsSegment,
 } from './schema/ivlabsSchema';
 import {
-  DEFAULT_BACKEND_CONFIG,
   INITIAL_BUNDLE,
   INITIAL_POSITIONS,
   SAMPLE_VIDEOS,
-  STORAGE_KEY_BACKEND,
 } from './constants/appConstants';
-import type { SavedBackendConfig } from './types/appTypes';
 import { validateProject, type ValidationIssue } from './schema/validators';
 import {
   DEFAULT_REMOTE_CONFIG_URL,
@@ -23,41 +21,16 @@ import {
   parseBundleJson,
   serializeBundle,
 } from './io/jsonPort';
-import {
-  createBackendClient,
-  type IVLabsBackendClient,
-} from './io/backendClient';
 import { VideoScrubber } from './components/videoScrubber';
 import { TimelineTrack } from './components/timelineTrack';
 import { BranchGraph } from './components/branchGraph';
 import { CueInspector } from './components/cueInspector';
-import {
-  LivePreviewModal,
-} from './components/livePreviewModal';
-import type { PreviewDecisionRecord } from './types/previewTypes'
-
-function normalizeBackendBaseUrl(baseUrl: string): string {
-  const trimmed = baseUrl.trim();
-  return trimmed.replace(/\/+$/, '') === 'http://localhost:8000' ? '' : trimmed;
-}
-
-function loadSavedBackendConfig(): SavedBackendConfig {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY_BACKEND);
-    if (!saved) return DEFAULT_BACKEND_CONFIG;
-    const parsed = JSON.parse(saved) as Partial<SavedBackendConfig>;
-    return {
-      baseUrl: typeof parsed.baseUrl === 'string'
-        ? normalizeBackendBaseUrl(parsed.baseUrl)
-        : DEFAULT_BACKEND_CONFIG.baseUrl,
-      authToken: parsed.authToken ?? DEFAULT_BACKEND_CONFIG.authToken,
-      projectId: parsed.projectId || DEFAULT_BACKEND_CONFIG.projectId,
-      sessionId: parsed.sessionId || DEFAULT_BACKEND_CONFIG.sessionId,
-    };
-  } catch {
-    return DEFAULT_BACKEND_CONFIG;
-  }
-}
+import { LivePreviewModal } from './components/livePreviewModal';
+import { StudioHeader } from './components/StudioHeader';
+import { SegmentsSidebar } from './components/SegmentsSidebar';
+import { JsonBundleModal } from './components/JsonBundleModal';
+import { BackendSyncModal } from './components/BackendSyncModal';
+import { useBackendSync } from './hooks/useBackendSync';
 
 export function App() {
   const [state, setState] = useState<EditorProjectState>(() =>
@@ -69,33 +42,33 @@ export function App() {
     currentStateRef.current = state;
   }, [state]);
 
-  // JSON modal state
   const [jsonModalOpen, setJsonModalOpen] = useState(false);
   const [jsonDraft, setJsonDraft] = useState('');
   const [jsonError, setJsonError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  // Live preview modal state
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewStartSegmentId, setPreviewStartSegmentId] = useState<string>(
     INITIAL_BUNDLE.entrySegmentId
   );
 
-  // Backend sync modal & status
   const [backendModalOpen, setBackendModalOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
+  const [isRemoteBusy, setIsRemoteBusy] = useState(false);
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const bundle = useMemo(() => extractBundle(state), [state]);
 
-  const [initialBackendConfig] = useState<SavedBackendConfig>(() =>
-    loadSavedBackendConfig()
-  );
+  const applyBundle = (nextBundle: IVLabsProjectBundle) => {
+    setState((prev) => createEditorStateFromBundle(nextBundle, prev.nodePositions));
+    setPreviewStartSegmentId(nextBundle.entrySegmentId);
+  };
 
-  const [backendBaseUrl, setBackendBaseUrl] = useState(initialBackendConfig.baseUrl);
-  const [backendProjectId, setBackendProjectId] = useState(initialBackendConfig.projectId);
-  const [backendSessionId, setBackendSessionId] = useState(initialBackendConfig.sessionId);
-  const [backendAuthToken, setBackendAuthToken] = useState(initialBackendConfig.authToken);
+  const backend = useBackendSync({
+    bundle,
+    onApplyBundle: applyBundle,
+    onNotify: setStatusMessage,
+    onCloseModal: () => setBackendModalOpen(false),
+  });
 
   useEffect(() => {
     let active = true;
@@ -104,19 +77,24 @@ export function App() {
       .then((remote) => {
         if (!active) return;
         if (currentStateRef.current !== initialStateRef.current) {
-          setStatusMessage('Remote config loaded, but local edits were kept. Use Load Remote Config to apply it.');
+          setStatusMessage(
+            'Remote config loaded, but local edits were kept. Use Load Remote Config to apply it.'
+          );
           return;
         }
 
-        setState((prev) => createEditorStateFromBundle(remote, prev.nodePositions));
-        setPreviewStartSegmentId(remote.entrySegmentId);
-        setStatusMessage(`Loaded remote config from ${DEFAULT_REMOTE_CONFIG_URL}.`);
+        applyBundle(remote);
+        setStatusMessage(
+          `Loaded remote config from ${DEFAULT_REMOTE_CONFIG_URL}.`
+        );
       })
       .catch((err: unknown) => {
         if (active) {
-          setStatusMessage(err instanceof Error
-            ? `Remote config load failed; using sample project. ${err.message}`
-            : 'Remote config load failed; using sample project.');
+          setStatusMessage(
+            err instanceof Error
+              ? `Remote config load failed; using sample project. ${err.message}`
+              : 'Remote config load failed; using sample project.'
+          );
         }
       });
 
@@ -124,15 +102,6 @@ export function App() {
       active = false;
     };
   }, []);
-
-  const backendClient: IVLabsBackendClient = useMemo(() => {
-    return createBackendClient({
-      baseUrl: normalizeBackendBaseUrl(backendBaseUrl),
-      authToken: backendAuthToken.trim() || undefined,
-    });
-  }, [backendBaseUrl, backendAuthToken]);
-
-  const bundle = useMemo(() => extractBundle(state), [state]);
 
   const activeSegment = useMemo(
     () =>
@@ -155,13 +124,12 @@ export function App() {
     [state.cues, state.selectedCueId]
   );
 
-  const issues: ValidationIssue[] = useMemo(() => validateProject(bundle), [bundle]);
+  const issues: ValidationIssue[] = useMemo(
+    () => validateProject(bundle),
+    [bundle]
+  );
   const errorCount = issues.filter((i) => i.severity === 'error').length;
   const warningCount = issues.filter((i) => i.severity === 'warning').length;
-
-  const notify = (msg: string) => {
-    setStatusMessage(msg);
-  };
 
   const updateSegment = (id: string, patch: Partial<IVLabsSegment>) => {
     setState((prev) => ({
@@ -201,7 +169,9 @@ export function App() {
       const nextEntry =
         prev.entrySegmentId === id ? remaining[0]?.id ?? '' : prev.entrySegmentId;
       const nextSelected =
-        prev.selectedSegmentId === id ? remaining[0]?.id ?? null : prev.selectedSegmentId;
+        prev.selectedSegmentId === id
+          ? remaining[0]?.id ?? null
+          : prev.selectedSegmentId;
       const nextPositions = { ...prev.nodePositions };
       delete nextPositions[id];
 
@@ -272,225 +242,78 @@ export function App() {
   const applyJsonDraft = () => {
     try {
       const parsed = parseBundleJson(jsonDraft);
-      setState((prev) =>
-        createEditorStateFromBundle(parsed, prev.nodePositions)
-      );
+      applyBundle(parsed);
       setJsonModalOpen(false);
-      notify(`Imported bundle v${parsed.version} (${parsed.segments.length} segments).`);
+      setStatusMessage(
+        `Imported bundle v${parsed.version} (${parsed.segments.length} segments).`
+      );
     } catch (err) {
       setJsonError(err instanceof Error ? err.message : 'Invalid JSON bundle.');
     }
   };
 
-  const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleFileImport = async (file: File) => {
+    const raw = await file.text();
     try {
-      const raw = await file.text();
       const nextState = importEditorStateFromJson(raw, state.nodePositions);
       setState(nextState);
-      notify(`Loaded ${file.name}.`);
+      setPreviewStartSegmentId(nextState.entrySegmentId);
+      setStatusMessage(`Loaded ${file.name}.`);
     } catch (err) {
-      setJsonDraft(await file.text());
+      setJsonDraft(raw);
       setJsonError(err instanceof Error ? err.message : 'Failed to parse JSON file.');
       setJsonModalOpen(true);
-    } finally {
-      e.target.value = '';
     }
   };
 
   const handleLoadRemoteConfig = async () => {
-    setIsBusy(true);
+    setIsRemoteBusy(true);
     try {
       const remote = await fetchRemoteBundle(DEFAULT_REMOTE_CONFIG_URL);
-      setState((prev) => createEditorStateFromBundle(remote, prev.nodePositions));
-      notify(`Loaded remote config from ${DEFAULT_REMOTE_CONFIG_URL}.`);
+      applyBundle(remote);
+      setStatusMessage(
+        `Loaded remote config from ${DEFAULT_REMOTE_CONFIG_URL}.`
+      );
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Remote config load failed.');
+      setStatusMessage(
+        err instanceof Error ? err.message : 'Remote config load failed.'
+      );
     } finally {
-      setIsBusy(false);
+      setIsRemoteBusy(false);
     }
   };
 
   const handleCopyJson = async () => {
     await navigator.clipboard.writeText(serializeBundle(state, true));
     setCopied(true);
-    notify('Copied clean bundle JSON to clipboard.');
+    setStatusMessage('Copied clean bundle JSON to clipboard.');
     setTimeout(() => setCopied(false), 1500);
-  };
-
-  const saveBackendConfigToStorage = () => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY_BACKEND,
-        JSON.stringify({
-          baseUrl: backendBaseUrl,
-          authToken: backendAuthToken,
-          projectId: backendProjectId,
-          sessionId: backendSessionId,
-        })
-      );
-    } catch {
-      // ignore storage errors
-    }
-  };
-
-  const handleBackendLoad = async () => {
-    if (!backendProjectId.trim()) return;
-    saveBackendConfigToStorage();
-    setIsBusy(true);
-    try {
-      const payload = await backendClient.fetchProjectBundle(backendProjectId.trim());
-      setState((prev) => createEditorStateFromBundle(payload, prev.nodePositions));
-      setBackendModalOpen(false);
-      notify(`Loaded project "${backendProjectId}" from backend.`);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Backend load failed.');
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
-  const handleBackendSave = async () => {
-    if (!backendProjectId.trim()) return;
-    saveBackendConfigToStorage();
-    setIsBusy(true);
-    try {
-      await backendClient.saveProjectBundle(backendProjectId.trim(), bundle);
-      setBackendModalOpen(false);
-      notify(`Saved project "${backendProjectId}" to backend.`);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Backend save failed.');
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
-  const handleRecordPreviewDecision = async (record: PreviewDecisionRecord) => {
-    if (record.event !== 'INTERACTION_COMPLETED' || !record.cueId) {
-      return;
-    }
-    try {
-      await backendClient.recordDecision({
-        sessionId: backendSessionId.trim() || 'preview-session',
-        projectId: backendProjectId.trim() || undefined,
-        segmentId: record.segmentId,
-        cueId: record.cueId,
-        interactionType: record.interactionType ?? 'choice',
-        response: record.detail,
-        targetSegmentId: record.targetSegmentId,
-      });
-    } catch {
-      // keep preview responsive even if backend is offline
-    }
   };
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-      {/* Top Toolbar */}
-      <header className="border-b border-slate-800 bg-slate-900 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <img
-            src="/logo.svg"
-            alt=""
-            aria-hidden="true"
-            className="h-9 w-auto"
-          />
-          <span className="font-semibold tracking-tight text-sm sm:text-base">
-            Interactive Video Studio
-          </span>
-          <span className="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 font-mono">
-            v{state.version}
-          </span>
-
-          <label className="text-xs text-slate-400 flex items-center gap-1.5">
-            Entry:
-            <select
-              className="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-slate-100 text-xs"
-              value={state.entrySegmentId}
-              onChange={(e) =>
-                setState((prev) => ({ ...prev, entrySegmentId: e.target.value }))
-              }
-            >
-              {state.segments.map((seg) => (
-                <option key={seg.id} value={seg.id}>
-                  {seg.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span
-            className={`px-2 py-1 rounded border font-mono ${errorCount > 0
-              ? 'bg-red-950/60 border-red-700 text-red-200'
-              : warningCount > 0
-                ? 'bg-amber-950/60 border-amber-700 text-amber-200'
-                : 'bg-emerald-950/60 border-emerald-700 text-emerald-200'
-              }`}
-          >
-            {errorCount} err · {warningCount} warn
-          </span>
-
-          <button
-            type="button"
-            onClick={() => {
-              setPreviewStartSegmentId(
-                activeSegment?.id || state.entrySegmentId || state.segments[0]?.id || ''
-              );
-              setPreviewOpen(true);
-            }}
-            className="px-2.5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-medium"
-          >
-            Live Preview
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setBackendModalOpen(true)}
-            className="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700"
-          >
-            Backend Sync
-          </button>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={handleFileImport}
-          />
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700"
-          >
-            Import
-          </button>
-          <button
-            type="button"
-            onClick={openJsonEditor}
-            className="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700"
-          >
-            JSON
-          </button>
-          <button
-            type="button"
-            onClick={handleCopyJson}
-            className="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700"
-          >
-            {copied ? 'Copied' : 'Copy'}
-          </button>
-          <button
-            type="button"
-            onClick={() => downloadBundleJson(state)}
-            className="px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium"
-          >
-            Export
-          </button>
-        </div>
-      </header>
+      <StudioHeader
+        version={state.version}
+        entrySegmentId={state.entrySegmentId}
+        segments={state.segments}
+        errorCount={errorCount}
+        warningCount={warningCount}
+        copied={copied}
+        onEntrySegmentChange={(entrySegmentId) =>
+          setState((prev) => ({ ...prev, entrySegmentId }))
+        }
+        onOpenPreview={() => {
+          setPreviewStartSegmentId(
+            activeSegment?.id || state.entrySegmentId || state.segments[0]?.id || ''
+          );
+          setPreviewOpen(true);
+        }}
+        onOpenBackendModal={() => setBackendModalOpen(true)}
+        onImportFile={handleFileImport}
+        onOpenJsonEditor={openJsonEditor}
+        onCopyJson={handleCopyJson}
+        onExportJson={() => downloadBundleJson(state)}
+      />
 
       {statusMessage && (
         <div className="bg-slate-900/90 border-b border-slate-800 px-4 py-1.5 text-xs text-slate-300 flex items-center justify-between">
@@ -505,128 +328,23 @@ export function App() {
         </div>
       )}
 
-      {/* 3-Column Authoring Workspace */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
-        {/* Left: Segments & Segment Settings */}
-        <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-slate-800 p-3 flex flex-col gap-3 overflow-y-auto">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Segments ({state.segments.length})
-            </h2>
-            <button
-              type="button"
-              onClick={addSegment}
-              className="text-xs px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700"
-            >
-              + Add
-            </button>
-          </div>
+        <SegmentsSidebar
+          segments={state.segments}
+          activeSegment={activeSegment}
+          entrySegmentId={state.entrySegmentId}
+          onSelectSegment={(segmentId) =>
+            setState((prev) => ({
+              ...prev,
+              selectedSegmentId: segmentId,
+              playheadTime: 0,
+            }))
+          }
+          onAddSegment={addSegment}
+          onDeleteSegment={deleteSegment}
+          onUpdateSegment={updateSegment}
+        />
 
-          <div className="space-y-1.5">
-            {state.segments.map((seg) => {
-              const isSelected = seg.id === activeSegment?.id;
-              const isEntry = seg.id === state.entrySegmentId;
-              return (
-                <div
-                  key={seg.id}
-                  onClick={() =>
-                    setState((prev) => ({
-                      ...prev,
-                      selectedSegmentId: seg.id,
-                      playheadTime: 0,
-                    }))
-                  }
-                  className={`p-2.5 rounded border cursor-pointer flex items-center justify-between gap-2 ${isSelected
-                    ? 'bg-slate-800 border-indigo-500'
-                    : 'bg-slate-900/70 border-slate-800 hover:border-slate-700'
-                    }`}
-                >
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium truncate">{seg.title}</div>
-                    <div className="text-[11px] text-slate-400 flex items-center gap-1.5 font-mono">
-                      <span>{seg.id}</span>
-                      {isEntry && (
-                        <span className="text-indigo-300 bg-indigo-950/80 px-1.5 rounded">
-                          entry
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  {state.segments.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        deleteSegment(seg.id);
-                      }}
-                      className="text-xs text-slate-400 hover:text-red-400 px-1.5 py-0.5"
-                      title="Delete segment"
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {activeSegment && (
-            <div className="border-t border-slate-800 pt-3 space-y-2.5 text-xs">
-              <div className="font-semibold text-slate-300">Segment Properties</div>
-              <label className="block space-y-1">
-                <span className="text-slate-400">Title</span>
-                <input
-                  type="text"
-                  className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1.5"
-                  value={activeSegment.title}
-                  onChange={(e) => updateSegment(activeSegment.id, { title: e.target.value })}
-                />
-              </label>
-
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block space-y-1">
-                  <span className="text-slate-400">Duration (s)</span>
-                  <input
-                    type="number"
-                    min={1}
-                    step={0.5}
-                    className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1.5"
-                    value={activeSegment.duration ?? ''}
-                    onChange={(e) =>
-                      updateSegment(activeSegment.id, {
-                        duration: e.target.value ? Number(e.target.value) : undefined,
-                      })
-                    }
-                  />
-                </label>
-
-                <label className="block space-y-1">
-                  <span className="text-slate-400">Next Segment</span>
-                  <select
-                    className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1.5"
-                    value={activeSegment.nextSegmentId ?? ''}
-                    onChange={(e) =>
-                      updateSegment(activeSegment.id, {
-                        nextSegmentId: e.target.value || undefined,
-                      })
-                    }
-                  >
-                    <option value="">None (end)</option>
-                    {state.segments
-                      .filter((s) => s.id !== activeSegment.id)
-                      .map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.title}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-              </div>
-            </div>
-          )}
-        </aside>
-
-        {/* Center: Scrubber, Multi-Track Timeline & Branch Graph */}
         <main className="lg:col-span-6 p-3 flex flex-col gap-3 overflow-y-auto">
           <VideoScrubber
             key={`${activeSegment?.id ?? ''}:${activeSegment?.videoUrl ?? ''}`}
@@ -649,7 +367,9 @@ export function App() {
             selectedCueId={state.selectedCueId}
             playheadTime={state.playheadTime}
             onSeek={seekTo}
-            onSelectCue={(cueId) => setState((prev) => ({ ...prev, selectedCueId: cueId }))}
+            onSelectCue={(cueId) =>
+              setState((prev) => ({ ...prev, selectedCueId: cueId }))
+            }
             onUpdateCueTime={(cueId, time) => updateCue(cueId, { time })}
             onAddCueAtTime={addCueAtTime}
             onDeleteCue={deleteCue}
@@ -684,7 +404,6 @@ export function App() {
           />
         </main>
 
-        {/* Right: Cue Inspector & Validation */}
         <div className="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-slate-800 p-3 flex flex-col overflow-y-auto">
           <CueInspector
             cue={selectedCue}
@@ -697,145 +416,39 @@ export function App() {
         </div>
       </div>
 
-      {/* JSON Bundle Modal */}
-      {jsonModalOpen && (
-        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
-          <div className="bg-slate-900 border border-slate-700 rounded-lg w-full max-w-2xl p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold">Project JSON Bundle</h3>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={handleLoadRemoteConfig}
-                  className="text-xs px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 disabled:opacity-50"
-                >
-                  Load Remote Config
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setJsonModalOpen(false)}
-                  className="text-slate-400 hover:text-white"
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-            <textarea
-              rows={18}
-              className="w-full font-mono text-xs bg-slate-950 border border-slate-800 rounded p-3 text-slate-100"
-              value={jsonDraft}
-              onChange={(e) => setJsonDraft(e.target.value)}
-            />
-            {jsonError && <div className="text-xs text-red-400">{jsonError}</div>}
-            <div className="flex justify-end gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => setJsonModalOpen(false)}
-                className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={applyJsonDraft}
-                className="px-3 py-1.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-medium"
-              >
-                Apply Bundle
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <JsonBundleModal
+        open={jsonModalOpen}
+        draft={jsonDraft}
+        error={jsonError}
+        isBusy={isRemoteBusy}
+        onDraftChange={setJsonDraft}
+        onLoadRemoteConfig={handleLoadRemoteConfig}
+        onApply={applyJsonDraft}
+        onClose={() => setJsonModalOpen(false)}
+      />
 
-      {/* Backend Sync Modal */}
-      {backendModalOpen && (
-        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
-          <div className="bg-slate-900 border border-slate-700 rounded-lg w-full max-w-md p-4 space-y-3 text-xs">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold">Backend Sync (FastAPI / Flask)</h3>
-              <button
-                type="button"
-                onClick={() => setBackendModalOpen(false)}
-                className="text-slate-400 hover:text-white"
-              >
-                ✕
-              </button>
-            </div>
+      <BackendSyncModal
+        open={backendModalOpen}
+        baseUrl={backend.baseUrl}
+        projectId={backend.projectId}
+        sessionId={backend.sessionId}
+        authToken={backend.authToken}
+        isBusy={backend.isBusy || isRemoteBusy}
+        onBaseUrlChange={backend.setBaseUrl}
+        onProjectIdChange={backend.setProjectId}
+        onSessionIdChange={backend.setSessionId}
+        onAuthTokenChange={backend.setAuthToken}
+        onLoadProject={backend.loadProject}
+        onSaveProject={backend.saveProject}
+        onClose={() => setBackendModalOpen(false)}
+      />
 
-            <label className="block space-y-1">
-              <span className="text-slate-400">Base URL</span>
-              <input
-                type="url"
-                className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5"
-                value={backendBaseUrl}
-                onChange={(e) => setBackendBaseUrl(e.target.value)}
-                placeholder="Leave blank to use the local Vite proxy"
-              />
-              <span className="text-slate-500">Blank uses the development proxy to http://localhost:8000.</span>
-            </label>
-
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block space-y-1">
-                <span className="text-slate-400">Project ID</span>
-                <input
-                  type="text"
-                  className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 font-mono"
-                  value={backendProjectId}
-                  onChange={(e) => setBackendProjectId(e.target.value)}
-                />
-              </label>
-
-              <label className="block space-y-1">
-                <span className="text-slate-400">Preview Session ID</span>
-                <input
-                  type="text"
-                  className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 font-mono"
-                  value={backendSessionId}
-                  onChange={(e) => setBackendSessionId(e.target.value)}
-                />
-              </label>
-            </div>
-
-            <label className="block space-y-1">
-              <span className="text-slate-400">Bearer Token (optional)</span>
-              <input
-                type="password"
-                className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5"
-                value={backendAuthToken}
-                onChange={(e) => setBackendAuthToken(e.target.value)}
-              />
-            </label>
-
-            <div className="flex justify-end gap-2 pt-1">
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={handleBackendLoad}
-                className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 disabled:opacity-50"
-              >
-                Load Project
-              </button>
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={handleBackendSave}
-                className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium disabled:opacity-50"
-              >
-                Save Project
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Live Preview Modal */}
       <LivePreviewModal
         open={previewOpen}
         bundle={bundle}
         initialSegmentId={previewStartSegmentId}
         onClose={() => setPreviewOpen(false)}
-        onRecordDecision={handleRecordPreviewDecision}
+        onRecordDecision={backend.recordPreviewDecision}
       />
     </div>
   );
