@@ -4,6 +4,12 @@ import type {
   IVLabsCuePoint,
   IVLabsSegment,
 } from '../../schema/ivlabsSchema';
+import {
+  Button,
+  InsetCard,
+  SegmentSelect,
+  TextInput,
+} from '../ui';
 
 interface CueOptionsEditorProps {
   cue: IVLabsCuePoint;
@@ -30,24 +36,17 @@ export const CueOptionsEditor: React.FC<CueOptionsEditorProps> = ({
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <span className="text-slate-400">Options</span>
-        <button
-          type="button"
-          onClick={handleAddOption}
-          className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700"
-        >
+        <Button size="xs" onClick={handleAddOption}>
           + Option
-        </button>
+        </Button>
       </div>
 
       {options.map((opt, idx) => (
-        <div
-          key={opt.id}
-          className="p-2 rounded bg-slate-950 border border-slate-800 space-y-1.5"
-        >
+        <InsetCard key={opt.id} className="space-y-1.5">
           <div className="flex gap-1.5">
-            <input
+            <TextInput
               type="text"
-              className="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100"
+              className="flex-1 bg-slate-900 py-1"
               value={opt.label}
               onChange={(e) => {
                 const next = options.map((item, i) =>
@@ -56,22 +55,25 @@ export const CueOptionsEditor: React.FC<CueOptionsEditorProps> = ({
                 onUpdateCue(cue.id, { options: next });
               }}
             />
-            <button
-              type="button"
+            <Button
+              variant="dangerGhost"
               onClick={() => {
                 const next = options.filter((_, i) => i !== idx);
                 onUpdateCue(cue.id, { options: next });
               }}
-              className="px-1.5 text-slate-400 hover:text-red-400"
+              className="px-1.5"
               title="Remove option"
             >
               ×
-            </button>
+            </Button>
           </div>
 
           {cue.interactionType === 'choice-video-segment-change' && (
-            <select
-              className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100"
+            <SegmentSelect
+              segments={segments}
+              emptyOptionLabel="Target segment..."
+              optionPrefix="→ "
+              className="bg-slate-900 py-1"
               value={opt.targetSegmentId ?? ''}
               onChange={(e) => {
                 const next = options.map((item, i) =>
@@ -81,16 +83,9 @@ export const CueOptionsEditor: React.FC<CueOptionsEditorProps> = ({
                 );
                 onUpdateCue(cue.id, { options: next });
               }}
-            >
-              <option value="">Target segment...</option>
-              {segments.map((seg) => (
-                <option key={seg.id} value={seg.id}>
-                  → {seg.title}
-                </option>
-              ))}
-            </select>
+            />
           )}
-        </div>
+        </InsetCard>
       ))}
     </div>
   );

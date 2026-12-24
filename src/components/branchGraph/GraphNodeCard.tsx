@@ -1,6 +1,11 @@
 import React from 'react';
 import type { GraphNodePosition, IVLabsSegment } from '../../schema/ivlabsSchema';
-import { NODE_HEIGHT, NODE_WIDTH, type SegmentIssueCounts } from '../../types/graphTypes';
+import {
+  NODE_HEIGHT,
+  NODE_WIDTH,
+  type SegmentIssueCounts,
+} from '../../types/graphTypes';
+import { StatusBadge } from '../ui';
 
 interface GraphNodeCardProps {
   segment: IVLabsSegment;
@@ -47,9 +52,9 @@ export const GraphNodeCard: React.FC<GraphNodeCardProps> = ({
           {segment.title}
         </span>
         {isEntry && (
-          <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-700">
+          <StatusBadge tone="info" uppercase className="text-[9px]">
             entry
-          </span>
+          </StatusBadge>
         )}
       </div>
 

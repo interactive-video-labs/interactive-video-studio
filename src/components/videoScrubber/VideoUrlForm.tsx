@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button, TextInput } from '../ui';
 
 interface VideoUrlFormProps {
   value: string;
@@ -19,20 +20,21 @@ export const VideoUrlForm: React.FC<VideoUrlFormProps> = ({
       if (url) onSubmitUrl(url);
     }}
   >
-    <input
+    <TextInput
       type="text"
       aria-label="Video URL"
       placeholder="Enter video URL..."
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="min-w-0 flex-1 bg-[#040b0e] border border-[#2b545e] focus:border-teal-400 focus:outline-none rounded px-2 py-1.5 text-slate-100"
+      className="min-w-0 flex-1 bg-[#040b0e] border-[#2b545e] focus:border-teal-400"
     />
-    <button
+    <Button
       type="submit"
+      size="md"
       disabled={!value.trim()}
       className="ivlabs-btn-secondary disabled:opacity-50"
     >
       Load URL
-    </button>
+    </Button>
   </form>
 );

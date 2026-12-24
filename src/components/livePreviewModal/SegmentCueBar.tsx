@@ -1,5 +1,6 @@
 import React from 'react';
 import type { IVLabsCuePoint, IVLabsSegment } from '../../schema/ivlabsSchema';
+import { Button } from '../ui';
 
 interface SegmentCueBarProps {
   segment: IVLabsSegment;
@@ -21,26 +22,26 @@ export const SegmentCueBar: React.FC<SegmentCueBarProps> = ({
         <span className="text-slate-500">None</span>
       ) : (
         cues.map((cue) => (
-          <button
+          <Button
             key={cue.id}
-            type="button"
+            size="xs"
             onClick={() => onTestCue(cue)}
-            className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono text-[11px]"
+            className="font-mono text-[11px]"
           >
             Test @{cue.time}s ({cue.interactionType})
-          </button>
+          </Button>
         ))
       )}
     </div>
 
     {segment.nextSegmentId && (
-      <button
-        type="button"
+      <Button
+        variant="success"
+        size="md"
         onClick={() => onTransitionNext(segment.nextSegmentId!)}
-        className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium"
       >
         Next → {segment.nextSegmentId}
-      </button>
+      </Button>
     )}
   </div>
 );

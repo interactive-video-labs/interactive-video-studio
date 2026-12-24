@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatTime } from './scrubberFormat';
 import type { VideoScrubberProps } from '../../types/scrubberTypes';
+import { Button, InsetCard, StudioCard } from '../ui';
 import { useVideoScrubberState } from './useVideoScrubberState';
 import { VideoTransportBar } from './VideoTransportBar';
 import { VideoUrlForm } from './VideoUrlForm';
@@ -39,35 +40,31 @@ export const VideoScrubber: React.FC<VideoScrubberProps> = ({
 
   if (!segment) {
     return (
-      <section className="ivlabs-panel p-4 text-xs text-slate-400">
+      <StudioCard className="ivlabs-panel p-4 text-xs text-slate-400">
         Select or create a segment to scrub video and place cues.
-      </section>
+      </StudioCard>
     );
   }
 
+  const headerActions = (
+    <div className="flex items-center gap-2 text-xs">
+      <span className="font-mono text-slate-300">
+        {formatTime(clampedPlayhead)} / {formatTime(effectiveDuration)}
+      </span>
+      <Button variant="accent" size="md" onClick={onAddCueAtPlayhead}>
+        + Cue @ Playhead
+      </Button>
+    </div>
+  );
+
   return (
-    <section className="ivlabs-panel p-3 space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-medium text-slate-100">{segment.title}</h3>
-          <p className="text-[11px] text-slate-400 font-mono">{segment.id}</p>
-        </div>
-
-        <div className="flex items-center gap-2 text-xs">
-          <span className="font-mono text-slate-300">
-            {formatTime(clampedPlayhead)} / {formatTime(effectiveDuration)}
-          </span>
-          <button
-            type="button"
-            onClick={onAddCueAtPlayhead}
-            className="px-2.5 py-1 rounded bg-teal-500 hover:bg-teal-400 text-slate-950 font-semibold border border-teal-300/40"
-          >
-            + Cue @ Playhead
-          </button>
-        </div>
-      </div>
-
-      <div className="relative ivlabs-canvas overflow-hidden">
+    <StudioCard
+      title={segment.title}
+      subtitle={segment.id}
+      actions={headerActions}
+      className="ivlabs-panel p-3 space-y-2.5"
+    >
+      <InsetCard className="relative ivlabs-canvas overflow-hidden p-0">
         <video
           ref={videoRef}
           controls
@@ -84,7 +81,7 @@ export const VideoScrubber: React.FC<VideoScrubberProps> = ({
             {effectiveDuration}s).
           </div>
         )}
-      </div>
+      </InsetCard>
 
       <VideoTransportBar
         isPlaying={isPlaying}
@@ -118,6 +115,6 @@ export const VideoScrubber: React.FC<VideoScrubberProps> = ({
           onSubmitUrl={(url) => onUpdateSegmentVideoUrl(segment.id, url)}
         />
       )}
-    </section>
+    </StudioCard>
   );
 };

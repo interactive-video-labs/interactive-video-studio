@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button, SelectInput } from '../ui';
 
 interface VideoTransportBarProps {
   isPlaying: boolean;
@@ -19,42 +20,42 @@ export const VideoTransportBar: React.FC<VideoTransportBarProps> = ({
 }) => (
   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
     <div className="flex items-center gap-1.5">
-      <button
-        type="button"
+      <Button
+        size="sm"
         onClick={onStepBack}
         className="ivlabs-btn-secondary"
         title="Step back 1s"
       >
         -1s
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
+        size="sm"
         onClick={onTogglePlay}
         className="ivlabs-btn-secondary font-medium"
       >
         {isPlaying ? 'Pause' : 'Play'}
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
+        size="sm"
         onClick={onStepForward}
         className="ivlabs-btn-secondary"
         title="Step forward 1s"
       >
         +1s
-      </button>
+      </Button>
 
-      <select
+      <SelectInput
         aria-label="Playback speed"
         value={playbackRate}
         onChange={(e) => onPlaybackRateChange(Number(e.target.value))}
-        className="bg-[#102227] border border-[#2b545e] rounded px-1.5 py-1 text-slate-200 focus:border-teal-400 focus:outline-none"
+        className="w-auto bg-[#102227] border-[#2b545e] px-1.5 py-1 text-slate-200 focus:border-teal-400"
       >
         <option value={0.5}>0.5x</option>
         <option value={1}>1x</option>
         <option value={1.25}>1.25x</option>
         <option value={1.5}>1.5x</option>
         <option value={2}>2x</option>
-      </select>
+      </SelectInput>
     </div>
   </div>
 );

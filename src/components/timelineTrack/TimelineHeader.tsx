@@ -1,5 +1,6 @@
 import React from 'react';
 import type { IVLabsSegment } from '../../schema/ivlabsSchema';
+import { Button } from '../ui';
 import { formatSec } from './timelineFormat';
 
 interface TimelineHeaderProps {
@@ -28,30 +29,33 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
     </div>
 
     <div className="flex items-center gap-1.5">
-      <button
-        type="button"
+      <Button
+        size="sm"
         onClick={() => onAddCueAtTime(Number(playheadTime.toFixed(1)))}
-        className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100"
       >
         + Cue @ {formatSec(playheadTime)}
-      </button>
-      <button
-        type="button"
-        onClick={() => onZoomChange(Math.max(1, Number((zoom - 0.5).toFixed(1))))}
-        className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100"
+      </Button>
+      <Button
+        size="sm"
+        onClick={() =>
+          onZoomChange(Math.max(1, Number((zoom - 0.5).toFixed(1))))
+        }
+        disabled={zoom <= 1}
         title="Zoom out"
       >
         -
-      </button>
+      </Button>
       <span className="font-mono text-slate-400 w-10 text-center">{zoom}x</span>
-      <button
-        type="button"
-        onClick={() => onZoomChange(Math.min(4, Number((zoom + 0.5).toFixed(1))))}
-        className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100"
+      <Button
+        size="sm"
+        onClick={() =>
+          onZoomChange(Math.min(4, Number((zoom + 0.5).toFixed(1))))
+        }
+        disabled={zoom >= 4}
         title="Zoom in"
       >
         +
-      </button>
+      </Button>
     </div>
   </div>
 );

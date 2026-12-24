@@ -1,8 +1,15 @@
 import React from 'react';
-import type {
-  IVLabsInteractionType,
-} from '../../schema/ivlabsSchema';
+import type { IVLabsInteractionType } from '../../schema/ivlabsSchema';
 import type { CueInspectorProps } from '../../types/cueInspectorTypes';
+import {
+  Button,
+  FormField,
+  SegmentSelect,
+  SelectInput,
+  StudioCard,
+  TextAreaInput,
+  TextInput,
+} from '../ui';
 import { CueOptionsEditor } from './CueOptionsEditor';
 import { CueValidationSection } from './CueValidationSection';
 import { usePayloadDraft } from './usePayloadDraft';
@@ -42,34 +49,40 @@ export const CueInspector: React.FC<CueInspectorProps> = ({
 
   const cueIssues = cue ? issues.filter((i) => i.cueId === cue.id) : [];
 
-  return (
-    <aside className="bg-slate-900 border border-slate-800 rounded-lg p-3 flex flex-col gap-3 text-xs overflow-y-auto">
-      <div className="flex items-center justify-between">
-        <h2 className="font-semibold uppercase tracking-wider text-slate-400">
-          Cue Inspector
-        </h2>
-        {cue && (
-          <div className="flex items-center gap-2">
-            {onSeekToCue && (
-              <button
-                type="button"
-                onClick={() => onSeekToCue(cue.time)}
-                className="text-indigo-300 hover:text-indigo-200 font-mono"
-              >
-                Jump {cue.time}s
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => onDeleteCue(cue.id)}
-              className="text-red-400 hover:text-red-300"
-            >
-              Delete
-            </button>
-          </div>
-        )}
-      </div>
+  const titleContent = (
+    <h2 className="font-semibold uppercase tracking-wider text-slate-400">
+      Cue Inspector
+    </h2>
+  );
 
+  const headerActions = cue && (
+    <>
+      {onSeekToCue && (
+        <Button
+          variant="ghost"
+          onClick={() => onSeekToCue(cue.time)}
+          className="text-indigo-300 hover:text-indigo-200 font-mono"
+        >
+          Jump {cue.time}s
+        </Button>
+      )}
+      <Button
+        variant="dangerGhost"
+        onClick={() => onDeleteCue(cue.id)}
+        className="text-red-400 hover:text-red-300"
+      >
+        Delete
+      </Button>
+    </>
+  );
+
+  return (
+    <StudioCard
+      as="aside"
+      title={titleContent}
+      actions={headerActions}
+      className="gap-3 text-xs overflow-y-auto"
+    >
       {!cue ? (
         <p className="text-slate-400">
           Select a cue on the timeline or add one at the current playhead to edit its
@@ -79,29 +92,20 @@ export const CueInspector: React.FC<CueInspectorProps> = ({
         <div className="space-y-2.5">
           <div className="text-[11px] font-mono text-slate-400">ID: {cue.id}</div>
 
-          <label className="block space-y-1">
-            <span className="text-slate-400">Segment</span>
-            <select
-              className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-slate-100"
+          <FormField label="Segment">
+            <SegmentSelect
+              segments={segments}
               value={cue.segmentId}
               onChange={(e) => onUpdateCue(cue.id, { segmentId: e.target.value })}
-            >
-              {segments.map((seg) => (
-                <option key={seg.id} value={seg.id}>
-                  {seg.title}
-                </option>
-              ))}
-            </select>
-          </label>
+            />
+          </FormField>
 
           <div className="grid grid-cols-2 gap-2">
-            <label className="block space-y-1">
-              <span className="text-slate-400">Time (s)</span>
-              <input
+            <FormField label="Time (s)">
+              <TextInput
                 type="number"
                 min={0}
                 step={0.5}
-                className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-slate-100"
                 value={cue.time}
                 onChange={(e) =>
                   onUpdateCue(cue.id, {
@@ -109,12 +113,10 @@ export const CueInspector: React.FC<CueInspectorProps> = ({
                   })
                 }
               />
-            </label>
+            </FormField>
 
-            <label className="block space-y-1">
-              <span className="text-slate-400">Interaction Type</span>
-              <select
-                className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-slate-100"
+            <FormField label="Interaction Type">
+              <SelectInput
                 value={cue.interactionType}
                 onChange={(e) =>
                   handleTypeChange(e.target.value as IVLabsInteractionType)
@@ -125,16 +127,14 @@ export const CueInspector: React.FC<CueInspectorProps> = ({
                 </option>
                 <option value="choice">choice</option>
                 <option value="text">text</option>
-              </select>
-            </label>
+              </SelectInput>
+            </FormField>
           </div>
 
-          <label className="block space-y-1">
-            <span className="text-slate-400">Subtitle Match (optional)</span>
-            <input
+          <FormField label="Subtitle Match (optional)">
+            <TextInput
               type="text"
               placeholder="e.g. choose your track"
-              className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-slate-100"
               value={cue.subtitleMatch ?? ''}
               onChange={(e) =>
                 onUpdateCue(cue.id, {
@@ -142,24 +142,21 @@ export const CueInspector: React.FC<CueInspectorProps> = ({
                 })
               }
             />
-          </label>
+          </FormField>
 
-          <label className="block space-y-1">
-            <span className="text-slate-400">Prompt</span>
-            <textarea
+          <FormField label="Prompt">
+            <TextAreaInput
               rows={2}
-              className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-slate-100"
               value={cue.prompt}
               onChange={(e) => onUpdateCue(cue.id, { prompt: e.target.value })}
             />
-          </label>
+          </FormField>
 
-          <label className="block space-y-1">
-            <span className="text-slate-400">Localization Key (optional)</span>
-            <input
+          <FormField label="Localization Key (optional)">
+            <TextInput
               type="text"
               placeholder="e.g. cues.intro.track_prompt"
-              className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-slate-100 font-mono"
+              className="font-mono"
               value={cue.i18nKey ?? ''}
               onChange={(e) =>
                 onUpdateCue(cue.id, {
@@ -167,20 +164,18 @@ export const CueInspector: React.FC<CueInspectorProps> = ({
                 })
               }
             />
-          </label>
+          </FormField>
 
           {cue.interactionType === 'text' ? (
-            <label className="block space-y-1">
-              <span className="text-slate-400">Input Placeholder</span>
-              <input
+            <FormField label="Input Placeholder">
+              <TextInput
                 type="text"
-                className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-slate-100"
                 value={cue.placeholder ?? ''}
                 onChange={(e) =>
                   onUpdateCue(cue.id, { placeholder: e.target.value })
                 }
               />
-            </label>
+            </FormField>
           ) : (
             <CueOptionsEditor
               cue={cue}
@@ -189,23 +184,19 @@ export const CueInspector: React.FC<CueInspectorProps> = ({
             />
           )}
 
-          <label className="block space-y-1">
-            <span className="text-slate-400">Payload Metadata (JSON object)</span>
-            <textarea
+          <FormField label="Payload Metadata (JSON object)" error={payloadError}>
+            <TextAreaInput
               rows={3}
               placeholder='{"track":"advanced"}'
-              className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-slate-100 font-mono text-[11px]"
+              className="font-mono text-[11px]"
               value={payloadDraft}
               onChange={(e) => applyPayloadDraft(e.target.value)}
             />
-            {payloadError && (
-              <div className="text-red-400 text-[11px]">{payloadError}</div>
-            )}
-          </label>
+          </FormField>
         </div>
       )}
 
       <CueValidationSection cueIssues={cueIssues} allIssues={issues} />
-    </aside>
+    </StudioCard>
   );
 };

@@ -7,6 +7,7 @@ import {
   resolveSegmentDuration,
 } from './timelineFormat';
 import { LEFT_GUTTER_PX, type TimelineTrackProps } from '../../types/timelineTypes';
+import { Button, InsetCard, StudioCard } from '../ui';
 import { TimelineHeader } from './TimelineHeader';
 import { TimelineRuler } from './TimelineRuler';
 import { useCueDrag } from './useCueDrag';
@@ -46,16 +47,16 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = ({
 
   if (!segment) {
     return (
-      <section className="bg-slate-900 border border-slate-800 rounded-lg p-3 text-xs text-slate-400">
+      <StudioCard className="text-xs text-slate-400">
         No segment selected for timeline editing.
-      </section>
+      </StudioCard>
     );
   }
 
   const playheadPct = Math.min(100, Math.max(0, (playheadTime / duration) * 100));
 
   return (
-    <section className="bg-slate-900 border border-slate-800 rounded-lg p-3 space-y-2.5">
+    <StudioCard className="space-y-2.5">
       <TimelineHeader
         segment={segment}
         duration={duration}
@@ -65,7 +66,7 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = ({
         onZoomChange={setZoom}
       />
 
-      <div className="overflow-x-auto rounded border border-slate-800 bg-slate-950">
+      <InsetCard className="overflow-x-auto p-0">
         <div
           style={{
             width: `calc(${LEFT_GUTTER_PX}px + ${zoom * 100}% - ${LEFT_GUTTER_PX / zoom}px)`,
@@ -121,9 +122,9 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = ({
                   );
                   const isSelected = cue.id === selectedCueId;
                   return (
-                    <button
+                    <Button
                       key={cue.id}
-                      type="button"
+                      variant="ghost"
                       onMouseDown={(e) => {
                         e.stopPropagation();
                         onSelectCue(cue.id);
@@ -139,7 +140,7 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = ({
                           ? ` · subtitle: "${cue.subtitleMatch}"`
                           : ''
                       } · ${cue.prompt}`}
-                      className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 px-2 py-1 rounded border text-[10px] font-mono z-20 cursor-grab active:cursor-grabbing whitespace-nowrap ${interactionBadgeClasses(
+                      className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 px-2 py-1 rounded border text-[10px] font-mono z-20 cursor-grab active:cursor-grabbing whitespace-nowrap hover:text-inherit ${interactionBadgeClasses(
                         cue.interactionType,
                         isSelected
                       )}`}
@@ -153,14 +154,14 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = ({
                           CC
                         </span>
                       )}
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </InsetCard>
 
       <CueQuickJumpBar
         cues={sortedCues}
@@ -169,6 +170,6 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = ({
         onSelectCue={onSelectCue}
         onDeleteCue={onDeleteCue}
       />
-    </section>
+    </StudioCard>
   );
 };

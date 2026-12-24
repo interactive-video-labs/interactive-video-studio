@@ -1,5 +1,6 @@
 import React from 'react';
 import type { ValidationIssue } from '../../schema/validators';
+import { IssueBanner } from '../ui';
 
 interface CueValidationSectionProps {
   cueIssues: ValidationIssue[];
@@ -14,17 +15,13 @@ export const CueValidationSection: React.FC<CueValidationSectionProps> = ({
     {cueIssues.length > 0 && (
       <div className="space-y-1 pt-1">
         {cueIssues.map((issue, idx) => (
-          <div
+          <IssueBanner
             key={`${issue.code}-${idx}`}
-            className={`p-2 rounded border text-[11px] ${
-              issue.severity === 'error'
-                ? 'bg-red-950/60 border-red-800 text-red-200'
-                : 'bg-amber-950/60 border-amber-800 text-amber-200'
-            }`}
-          >
-            <span className="font-mono mr-1.5">[{issue.code}]</span>
-            {issue.message}
-          </div>
+            severity={issue.severity}
+            code={issue.code}
+            message={issue.message}
+            codeLayout="inline"
+          />
         ))}
       </div>
     )}
@@ -39,17 +36,14 @@ export const CueValidationSection: React.FC<CueValidationSectionProps> = ({
         </div>
       ) : (
         allIssues.map((issue, i) => (
-          <div
+          <IssueBanner
             key={`${issue.code}-${i}`}
-            className={`p-2 rounded border ${
-              issue.severity === 'error'
-                ? 'bg-red-950/50 border-red-800 text-red-200'
-                : 'bg-amber-950/50 border-amber-800 text-amber-200'
-            }`}
-          >
-            <div className="font-mono text-[10px] opacity-80">{issue.code}</div>
-            <div>{issue.message}</div>
-          </div>
+            severity={issue.severity}
+            code={issue.code}
+            message={issue.message}
+            codeLayout="stacked"
+            className="text-xs"
+          />
         ))
       )}
     </div>

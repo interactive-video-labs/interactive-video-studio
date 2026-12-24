@@ -13,6 +13,7 @@ import {
   NODE_WIDTH,
   type BranchGraphProps,
 } from '../../types/graphTypes';
+import { Button, InsetCard, StudioCard } from '../ui';
 
 export const BranchGraph: React.FC<BranchGraphProps> = ({
   segments,
@@ -86,40 +87,46 @@ export const BranchGraph: React.FC<BranchGraphProps> = ({
     onSelectSegment(segmentId);
   };
 
+  const titleContent = (
+    <div className="flex flex-wrap items-center gap-3">
+      <h3 className="font-semibold text-slate-200">Branching Graph</h3>
+      <span className="inline-flex items-center gap-1 text-slate-400">
+        <span className="w-3 h-0.5 bg-indigo-400 inline-block" />
+        choice branch
+      </span>
+      <span className="inline-flex items-center gap-1 text-slate-400">
+        <span className="w-3 h-0.5 bg-emerald-400 border-dashed inline-block" />
+        next segment
+      </span>
+    </div>
+  );
+
+  const headerActions = (
+    <>
+      <span className="text-slate-400 hidden sm:inline">
+        Drag nodes to arrange
+      </span>
+      {onAutoLayout && (
+        <Button
+          size="sm"
+          onClick={() =>
+            onAutoLayout(computeAutoLayout(segments, cues, entrySegmentId))
+          }
+        >
+          Auto Layout
+        </Button>
+      )}
+    </>
+  );
+
   return (
-    <section className="bg-slate-900 border border-slate-800 rounded-lg p-3 flex-1 min-h-[280px] flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-3">
-          <h3 className="font-semibold text-slate-200">Branching Graph</h3>
-          <span className="inline-flex items-center gap-1 text-slate-400">
-            <span className="w-3 h-0.5 bg-indigo-400 inline-block" />
-            choice branch
-          </span>
-          <span className="inline-flex items-center gap-1 text-slate-400">
-            <span className="w-3 h-0.5 bg-emerald-400 border-dashed inline-block" />
-            next segment
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-slate-400 hidden sm:inline">
-            Drag nodes to arrange
-          </span>
-          {onAutoLayout && (
-            <button
-              type="button"
-              onClick={() =>
-                onAutoLayout(computeAutoLayout(segments, cues, entrySegmentId))
-              }
-              className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200"
-            >
-              Auto Layout
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="relative flex-1 bg-slate-950 border border-slate-800 rounded overflow-auto min-h-[240px]">
+    <StudioCard
+      title={titleContent}
+      actions={headerActions}
+      className="flex-1 min-h-[280px] gap-2"
+      bodyClassName="flex-1 flex min-h-[240px]"
+    >
+      <InsetCard className="relative flex-1 overflow-auto min-h-[240px] p-0">
         <div
           style={{ width: bounds.width, height: bounds.height }}
           className="relative"
@@ -152,7 +159,7 @@ export const BranchGraph: React.FC<BranchGraphProps> = ({
             );
           })}
         </div>
-      </div>
-    </section>
+      </InsetCard>
+    </StudioCard>
   );
 };

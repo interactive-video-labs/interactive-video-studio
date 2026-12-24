@@ -1,5 +1,6 @@
 import React from 'react';
 import type { IVLabsCuePoint } from '../../schema/ivlabsSchema';
+import { Button, InsetCard } from '../ui';
 import { formatSec } from './timelineFormat';
 
 interface CueQuickJumpBarProps {
@@ -24,43 +25,43 @@ export const CueQuickJumpBar: React.FC<CueQuickJumpBarProps> = ({
       {cues.map((cue) => {
         const isSelected = cue.id === selectedCueId;
         return (
-          <div
+          <InsetCard
             key={cue.id}
-            className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 ${
+            className={`inline-flex items-center gap-1 px-2 py-0.5 ${
               isSelected
                 ? 'bg-indigo-950/90 border-indigo-400 text-indigo-100'
-                : 'bg-slate-950 border-slate-800 text-slate-300'
+                : 'text-slate-300'
             }`}
           >
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={() => {
                 onSeek(cue.time);
                 onSelectCue(cue.id);
               }}
-              className="font-mono hover:underline"
+              className="font-mono hover:underline text-inherit hover:text-inherit"
             >
               {formatSec(cue.time)}
-            </button>
+            </Button>
             <span className="text-slate-500">·</span>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={() => onSelectCue(cue.id)}
-              className="truncate max-w-[160px]"
+              className="truncate max-w-[160px] text-inherit hover:text-inherit"
             >
               {cue.subtitleMatch ? `CC: "${cue.subtitleMatch}"` : cue.prompt}
-            </button>
+            </Button>
             {onDeleteCue && (
-              <button
-                type="button"
+              <Button
+                variant="dangerGhost"
                 onClick={() => onDeleteCue(cue.id)}
                 className="ml-0.5 text-slate-500 hover:text-rose-400"
                 title="Delete cue"
               >
                 ×
-              </button>
+              </Button>
             )}
-          </div>
+          </InsetCard>
         );
       })}
     </div>
