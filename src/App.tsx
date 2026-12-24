@@ -29,7 +29,7 @@ import {
 } from './io/backendClient';
 import { VideoScrubber } from './components/VideoScrubber';
 import { TimelineTrack } from './components/TimelineTrack';
-import { BranchGraph } from './components/BranchGraph';
+import { BranchGraph } from './components/branchGraph/BranchGraph';
 import { CueInspector } from './components/CueInspector';
 import {
   LivePreviewModal,
