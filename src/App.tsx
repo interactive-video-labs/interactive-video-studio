@@ -27,14 +27,14 @@ import {
   createBackendClient,
   type IVLabsBackendClient,
 } from './io/backendClient';
-import { VideoScrubber } from './components/VideoScrubber';
-import { TimelineTrack } from './components/TimelineTrack';
-import { BranchGraph } from './components/branchGraph/BranchGraph';
-import { CueInspector } from './components/CueInspector';
+import { VideoScrubber } from './components/videoScrubber';
+import { TimelineTrack } from './components/timelineTrack';
+import { BranchGraph } from './components/branchGraph';
+import { CueInspector } from './components/cueInspector';
 import {
   LivePreviewModal,
-  type PreviewDecisionRecord,
-} from './components/LivePreviewModal';
+} from './components/livePreviewModal';
+import type { PreviewDecisionRecord } from './types/previewTypes'
 
 function normalizeBackendBaseUrl(baseUrl: string): string {
   const trimmed = baseUrl.trim();
