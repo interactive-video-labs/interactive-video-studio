@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@interactive-video-labs/core':
-        specifier: ^0.3.10
-        version: 0.3.10
+        specifier: ^0.3.11
+        version: 0.3.11
       '@interactive-video-labs/react':
         specifier: ^0.3.2
-        version: 0.3.2(@interactive-video-labs/core@0.3.10)(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.4)
+        version: 0.3.2(@interactive-video-labs/core@0.3.11)(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.4)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -485,8 +485,8 @@ packages:
     resolution: {integrity: sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==}
     engines: {node: '>=18.18'}
 
-  '@interactive-video-labs/core@0.3.10':
-    resolution: {integrity: sha512-JeXE+WryhDu8NY5N6jlMfhYd2nG33auOg+SqGauIC8KsQMV8WJeFhYNl6s9ERxY3rHtk05TUzxU8BGnxyHGZHg==}
+  '@interactive-video-labs/core@0.3.11':
+    resolution: {integrity: sha512-addEZerDb34Roc1nTvvCeTjeXKPW6y1PhEICZj9yPtz8mV6Fyjz5C8EaZl5Wgs0I0FXfrMIyZaOHCsD+S8b4+w==}
 
   '@interactive-video-labs/react@0.3.2':
     resolution: {integrity: sha512-xBu8e09dFYm1lwYYhvEox65b3+AuK9LPU5iNECjozYnUnXLEtZ30j/qIVI71T9Azg0k8bmsqIZWnG3xcas69/w==}
@@ -2524,11 +2524,11 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
-  '@interactive-video-labs/core@0.3.10': {}
+  '@interactive-video-labs/core@0.3.11': {}
 
-  '@interactive-video-labs/react@0.3.2(@interactive-video-labs/core@0.3.10)(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.4)':
+  '@interactive-video-labs/react@0.3.2(@interactive-video-labs/core@0.3.11)(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.4)':
     dependencies:
-      '@interactive-video-labs/core': 0.3.10
+      '@interactive-video-labs/core': 0.3.11
       '@typescript/native': typescript@7.1.2
       '@vitejs/plugin-react': 6.3.1(vite@8.4.4)
       jsdom: 31.3.0

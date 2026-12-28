@@ -11,7 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@interactive-video-labs/core": "^0.3.10",
+    "@interactive-video-labs/core": "^0.3.11",
     "@interactive-video-labs/react": "^0.3.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
